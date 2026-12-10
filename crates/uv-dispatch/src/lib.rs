@@ -694,7 +694,9 @@ impl BuildContext for BuildDispatch<'_> {
     ) -> Result<SourceBuild, uv_build_frontend::Error> {
         // Elide fork: covers editables, which `--no-build` still lets through.
         if uv_distribution_types::source_builds_refused() {
-            return Err(uv_build_frontend::Error::SourceBuildsRefused);
+            return Err(uv_build_frontend::Error::SourceBuildsRefused {
+                reason: uv_distribution_types::source_builds_refused_reason(),
+            });
         }
         let dist_name = dist.map(uv_distribution_types::Name::name);
         let dist_version = dist

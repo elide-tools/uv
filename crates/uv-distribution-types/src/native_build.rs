@@ -130,7 +130,7 @@ impl NativeBuildToolchain {
 #[derive(Debug, Clone)]
 enum Policy {
     Toolchain(Arc<NativeBuildToolchain>),
-    Refuse,
+    Refuse(Option<String>),
 }
 
 static ACTIVE: RwLock<Option<Policy>> = RwLock::new(None);
@@ -164,18 +164,31 @@ pub fn install_native_build_toolchain(toolchain: NativeBuildToolchain) -> Native
 
 /// No PEP 517 build runs, editables included, as when uv is built without `source-build`.
 pub fn refuse_source_builds() -> NativeBuildPolicyGuard {
-    install(Policy::Refuse)
+    refuse_source_builds_with(None)
+}
+
+/// As [`refuse_source_builds`], with a `reason` a refused build reports as a hint.
+pub fn refuse_source_builds_with(reason: Option<String>) -> NativeBuildPolicyGuard {
+    install(Policy::Refuse(reason))
 }
 
 pub fn native_build_toolchain() -> Option<Arc<NativeBuildToolchain>> {
     match ACTIVE.read().ok()?.as_ref()? {
         Policy::Toolchain(toolchain) => Some(toolchain.clone()),
-        Policy::Refuse => None,
+        Policy::Refuse(_) => None,
     }
 }
 
 pub fn source_builds_refused() -> bool {
     ACTIVE
         .read()
-        .is_ok_and(|active| matches!(*active, Some(Policy::Refuse)))
+        .is_ok_and(|active| matches!(*active, Some(Policy::Refuse(_))))
+}
+
+/// The reason given to [`refuse_source_builds_with`], while source builds are refused.
+pub fn source_builds_refused_reason() -> Option<String> {
+    match ACTIVE.read().ok()?.as_ref()? {
+        Policy::Refuse(reason) => reason.clone(),
+        Policy::Toolchain(_) => None,
+    }
 }
